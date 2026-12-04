@@ -45,10 +45,32 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 BIN_DIR = SCRIPT_DIR / "bin_probe"
 
-# tag -> (n, m). Mean degree is 2 ln n, matching TEST_CASES Group A.
+# tag -> (n, m) with m = int(n ln n). Mean degree is 2 ln n, matching
+# TEST_CASES Group A.
+#
+# The four sizes outside the benchmark suite are there to test the sawtooth.
+# Job 12398241 found super-step 1 failing to contract the giant component on
+# 40% of logn_300k instances but only 5% of logn_1m ones, and the proposed
+# explanation is the ceiling in t = ceil(x), x = (log2 n)^(2/3): a size whose
+# x sits just below an integer gets almost nothing from the ceiling, and one
+# whose x sits just above gets nearly a whole round. x crosses an integer at
+# n = 2^(k^1.5), i.e. at 26,559 and 375,970. So pairs straddling each:
+#
+#   tag          n        x      t  ceil(x)-x   predicted
+#   logn_26k     26,000   5.992  6    0.008     fails often
+#   logn_30k     30,000   6.048  7    0.952     clean
+#   logn_360k   360,000   6.984  7    0.016     fails often, worse than 300k
+#   logn_400k   400,000   7.022  8    0.977     clean, though n is larger
+#
+# A failure rate that breaks at those two n, and is non-monotone in n across
+# them, is hard to get from anything but the rounding.
 SIZES = {
+    "logn_26k":  (26_000, 264_312),
+    "logn_30k":  (30_000, 309_268),
     "logn_100k": (100_000, 1_151_292),
     "logn_300k": (300_000, 3_783_461),
+    "logn_360k": (360_000, 4_605_789),
+    "logn_400k": (400_000, 5_159_687),
     "logn_1m":   (1_000_000, 13_815_510),
 }
 
