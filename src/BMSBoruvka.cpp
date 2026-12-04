@@ -345,6 +345,12 @@ struct BMSBoruvka {
     // Phase C.
     vector<int> carry_trace;
     vector<int> carry_comps;
+    // Largest component, counted in ORIGINAL nodes, at the end of each
+    // super-step's Phase B. C_trace gives the component *count*, which does
+    // not distinguish "one giant component plus stragglers" from "two large
+    // fragments plus stragglers" — and that distinction is what decides how
+    // much of the next activation batch survives intra-component filtering.
+    vector<int> maxcomp_trace;
 #endif
 
     explicit BMSBoruvka(int n_, vector<Edge> E,
@@ -455,6 +461,16 @@ struct BMSBoruvka {
 
 #ifdef BMS_XI
             xi_per_step.push_back((double)C_before / max(1, uf.comps));
+            {
+                // O(n_orig) per super-step, instrumentation builds only.
+                vector<int> cnt(uf.p.size(), 0);
+                int largest = 0;
+                for (int v = 0; v < n_orig; v++) {
+                    const int r = uf.find(origToComp[v]);
+                    if (++cnt[r] > largest) largest = cnt[r];
+                }
+                maxcomp_trace.push_back(largest);
+            }
 #endif
 
             if (uf.comps <= 1) break;
@@ -599,6 +615,9 @@ int main(int argc, char** argv) {
     fprintf(stderr, "],\"carry_comps\":[");
     for (size_t i = 0; i < solver->carry_comps.size(); i++)
         fprintf(stderr, "%s%d", i ? "," : "", solver->carry_comps[i]);
+    fprintf(stderr, "],\"maxcomp_trace\":[");
+    for (size_t i = 0; i < solver->maxcomp_trace.size(); i++)
+        fprintf(stderr, "%s%d", i ? "," : "", solver->maxcomp_trace[i]);
     fprintf(stderr, "]}\n");
 #endif
 

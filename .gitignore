@@ -16,6 +16,11 @@ src/gen
 src/data/
 src/results/
 
+# maxcomp_probe.py builds into its own directory so it cannot clobber the
+# binaries run_bench.py drops straight into src/.
+src/bin_probe/
+src/__pycache__/
+
 # Slurm job logs
 logs/
 
