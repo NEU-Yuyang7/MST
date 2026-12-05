@@ -35,8 +35,12 @@
 #   --exclusive        gives you the whole node. Timing numbers are worthless
 #                      if another job is competing for memory bandwidth, so
 #                      keep this even though it costs more queue time.
-#   --mem=32G          the 1m-node graphs are ~113 MB of text each and get
-#                      parsed into memory; 32G is comfortable headroom.
+#   --mem=32G          the largest inputs are roothi_100k (~685 MB of text,
+#                      31.6M edges) and the logn_1m cases (~327 MB, 13.8M
+#                      edges). Peak resident memory is prim on roothi_100k:
+#                      the edge list (~0.5 GB), its adjacency array (~0.5 GB)
+#                      and a lazy heap that can hold up to 2m entries
+#                      (~1 GB), about 2-3 GB in all. 32G is ample headroom.
 #   --time=04:00:00    generous. Shorten it once you know the real runtime —
 #                      shorter jobs are scheduled sooner.
 # ---------------------------------------------------------------------------

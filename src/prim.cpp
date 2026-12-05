@@ -45,7 +45,11 @@ int main(int argc, char** argv) {
         vector<int> off(n + 1, 0);
         for (const auto& e : E) { off[e.u + 1]++; off[e.v + 1]++; }
         for (int v = 0; v < n; v++) off[v + 1] += off[v];
-        vector<pair<int,int>> adj(2 * (size_t)m);
+        // Left uninitialised on purpose: every slot is written below, and
+        // value-initialising 2m pairs (~0.5 GB at roothi_100k) inside the
+        // timed region charged Prim for zeroing memory it never reads.
+        struct Arc { int first, second; };   // (neighbour, edge id)
+        unique_ptr<Arc[]> adj(new Arc[2 * (size_t)m]);
         {
             vector<int> pos(off.begin(), off.end() - 1);
             for (int i = 0; i < m; i++) {
