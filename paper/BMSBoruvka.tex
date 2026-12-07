@@ -647,9 +647,12 @@ touch: \(m_i' \le c \cdot A_i^{(t)}\).
 
 Condition (H) says the carried graph has bounded average degree. It
 does not hold for every graph: after compression, a sparse graph can
-become dense among the few components that remain. It holds trivially
-when no edges are carried at all, which is what we observed on every
-input in Section~5.
+become dense among the few components that remain. On every input in
+Section~5 at most one edge was carried between super-steps
+(\(c \le 0.5\)), so the condition holds there; with so little
+carry-over, however, these inputs exercise it only weakly.
+\textbf{[TBD: results for the sparser group, \(\bar d \le \ln n\), where
+carry-over is expected to be larger.]}
 
 \begin{theorem}[Bound under Condition (H)]
 If Condition (H) holds, BMSBoruvka computes an MST (or MSF) in
@@ -1205,8 +1208,10 @@ Practical?
 \endlastfoot
 Borůvka~{[}Bor26{]} & \(O(m \log n)\) & Comparison & No & Yes \\
 Kruskal~{[}Kru56{]} & \(O(m \log n)\) & Comparison & No & Yes \\
+Prim~{[}Pri57{]}~+~binary heap & \(O(m \log n)\) & Comparison & No &
+Yes \\
 Prim~{[}Pri57{]}~+~Fibonacci heap~{[}FT87{]} & \(O(m + n \log n)\)
-& Comparison & No & Yes \\
+& Comparison & No & Limited \\
 Fredman \& Tarjan~{[}FT87{]} & \(O(m\,\beta(m,n))\) & Comparison & No &
 Limited \\
 Karger, Klein \& Tarjan~{[}KKT95{]} & \(O(m)\) expected & Comparison &
@@ -1232,9 +1237,15 @@ classical bound of \(O(m + n \log n)\), which is tighter on dense
 graphs but equivalent to Borůvka on sparse ones where \(m\  = \ O(n)\).
 All three are straightforward to implement and have been standard in
 pedagogy and practice for decades. Under Condition (H), BMSBoruvka
-runs in \(O(m \log^{2/3} n)\) and so improves on all three by a factor
-of \(\log^{1/3} n\); in the worst case it matches their \(O(m \log n)\)
-bound.
+runs in \(O(m \log^{2/3} n)\) and so improves by a factor of
+\(\log^{1/3} n\) on Borůvka's algorithm, Kruskal's algorithm and Prim's
+algorithm with a binary heap; in the worst case it matches their
+\(O(m \log n)\) bound. It does not improve on Prim's algorithm with a
+Fibonacci heap: \(O(m + n \log n)\) is already smaller than
+\(O(m \log^{2/3} n)\) whenever \(m \ge n \log^{1/3} n\), which holds at
+every density we test. Fibonacci heaps are rarely used in practice
+because of their constant factors, which is why we mark this variant as
+of limited practicality in Table~9.
 
 \textbf{Fredman \& Tarjan} (1987)~{[}FT87{]}. Besides the
 \(O(m + n \log n)\) bound for Prim's algorithm, Fredman and Tarjan gave
@@ -1309,19 +1320,24 @@ Chazelle~{[}Cha00{]} (\(O(m\,\alpha(m,n))\))---that achieve lower
 asymptotic bounds but are either randomised, impractical to implement,
 or both. On the other side are the classical practical
 algorithms---Borůvka~{[}Bor26{]}, Kruskal~{[}Kru56{]}, and
-Prim~{[}Pri57{]}---that are widely deployed but plateau at
-\(O(m \log n)\).
+Prim~{[}Pri57{]} with a binary heap---that are widely deployed but
+plateau at \(O(m \log n)\).
 
 BMSBoruvka occupies a distinct middle position. It keeps the
 \(O(m \log n)\) worst-case bound of Borůvka's algorithm, and under
 Condition (H) runs in \(O(m \log^{2/3} n)\), which is asymptotically
-better than every classical algorithm by a factor of
-\(\log^{1/3} n\). It is deterministic, requires no random bits, and its
+better by a factor of \(\log^{1/3} n\) than these practical algorithms
+(though not than Prim's algorithm with a Fibonacci heap at the densities
+we test). It is deterministic, requires no random bits, and its
 implementation uses only standard data structures available in any
 modern programming environment. Empirically, it is consistently faster
-than sequential Borůvka (Section~5)
-\textbf{[TBD: speedup range and comparison with Kruskal /
-Filter-Kruskal from the new runs]}.
+than sequential Borůvka, by 1.09--1.53\(\times\) on Group A and
+1.02--1.36\(\times\) on Group B (Section~5). It is not the fastest
+practical algorithm on random weights: Filter-Kruskal is
+1.7--2.9\(\times\) faster than BMSBoruvka on every Group A and B input,
+and plain Kruskal is faster at \(n \ge 3\cdot 10^5\) in Group A.
+\textbf{[TBD: Group C (equal and small integer weights) from the
+cluster.]}
 
 Without Condition (H), BMSBoruvka falls back to \(O(m \log n)\),
 matching Borůvka~{[}Bor26{]}. The \(\log^{1/3} n\) advantage comes from
