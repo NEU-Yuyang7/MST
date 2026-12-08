@@ -971,11 +971,21 @@ if __name__ == "__main__":
 
     cases = TEST_CASES
     if args.sizes:
-        wanted = set(args.sizes.split(","))
-        cases  = [c for c in cases if c[0] in wanted]
-        if not cases:
-            log(f"No cases match --sizes {args.sizes}", "ERROR")
+        # Reject unknown tags by name. Silently dropping them meant a typo in
+        # one tag of a --sizes list ran the rest and produced a report that
+        # looked complete, with the mistake visible only in the Sizes line of
+        # the log.
+        known   = {c[0] for c in TEST_CASES}
+        wanted  = [s for s in (t.strip() for t in args.sizes.split(",")) if s]
+        unknown = [s for s in wanted if s not in known]
+        if not wanted:
+            log("--sizes lists no tags", "ERROR")
             sys.exit(1)
+        if unknown:
+            log(f"Unknown --sizes tag(s): {', '.join(unknown)}", "ERROR")
+            log(f"Known tags: {', '.join(c[0] for c in TEST_CASES)}", "ERROR")
+            sys.exit(1)
+        cases = [c for c in TEST_CASES if c[0] in set(wanted)]
 
     bins = make_timing_bins(par_threads, include_par=not args.no_par)
 

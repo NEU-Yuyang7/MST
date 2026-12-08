@@ -66,9 +66,18 @@ fi
 echo "Toolchain OK"
 
 # --- 2. Where to work ------------------------------------------------------
-# Generated graphs total roughly 600 MB. If your home directory has a small
-# quota, point SCRATCH at your scratch filesystem instead and the script will
-# run there.
+# The job works in $SLURM_SUBMIT_DIR/src and writes generated graphs to
+# src/data/ underneath it. There is no SCRATCH option (an earlier version of
+# this comment claimed there was): to keep the data off a quota-limited home
+# directory, clone the repository onto your scratch filesystem and submit
+# from that checkout.
+#
+# A full single-seed set is roughly 600 MB, but --n-seeds K multiplies every
+# per-case file by K, and the 1m cases dominate at ~327 MB each: the three
+# logn_1m weight-distribution cases at --n-seeds 3 are about 2.9 GB on their
+# own. Data files are reused when they already exist, so a repeat run adds
+# nothing.
+#
 # Slurm copies the batch script to a spool directory before running it, so
 # ${BASH_SOURCE[0]} points at /var/spool/.../slurm_script rather than this
 # repository. SLURM_SUBMIT_DIR is the directory sbatch was run from, which is
