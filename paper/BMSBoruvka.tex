@@ -647,12 +647,16 @@ touch: \(m_i' \le c \cdot A_i^{(t)}\).
 
 Condition (H) says the carried graph has bounded average degree. It
 does not hold for every graph: after compression, a sparse graph can
-become dense among the few components that remain. On every input in
-Section~5 at most one edge was carried between super-steps
-(\(c \le 0.5\)), so the condition holds there; with so little
-carry-over, however, these inputs exercise it only weakly.
-\textbf{[TBD: results for the sparser group, \(\bar d \le \ln n\), where
-carry-over is expected to be larger.]}
+become dense among the few components that remain. On every input we
+measured, the carried edges never outnumbered the components they
+touch, so the condition holds with \(c = 1\). Carry-over was also rare
+and small: in 180 runs (six sizes, 30 seeds each), 144 carried no edge,
+31 carried one edge between two components (\(c = 0.5\)), and 5 carried
+three edges among three components (\(c = 1\)), always out of the first
+super-step. With so little carry-over these inputs exercise the
+condition only weakly.
+\textbf{[TBD: Group E (\(\bar d = \ln n\) and \(\tfrac12 \ln n\) at
+\(n = 3\cdot 10^5\) and \(3.6\cdot 10^5\)).]}
 
 \begin{theorem}[Bound under Condition (H)]
 If Condition (H) holds, BMSBoruvka computes an MST (or MSF) in
