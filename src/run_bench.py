@@ -171,6 +171,32 @@ SOURCES = {
 # original 2.11× bms result on 1m_ties against `1m`. They sit below the
 # connectivity threshold and need gen's forced Hamiltonian path, so they are
 # not uniform random graphs; quote Group C, not these.
+#
+# Group E — d̄ = ln n and ½ ln n, the only group that exercises Condition (H).
+# Everywhere else carry-over is 0 on most instances and 1 or 3 on the rest,
+# so (H) holds vacuously and c cannot be measured. These sit at and below the
+# connectivity threshold, so most draws are disconnected and every algorithm
+# returns an MSF rather than an MST. They are deliberately generated UNFORCED
+# — see the FORCE_CONNECTED note below, which is the whole point of the group.
+#
+# The sizes are 300k and 360k, and that choice is the whole design. Carry-
+# over is not driven by sparsity but by n sitting high in a plateau of
+# t = ⌈(log₂ n)^(2/3)⌉, so that super-step 1 is one round short of
+# contracting the giant component. Measured, 3 seeds per cell, carry > 0:
+#
+#     n        ⌈x⌉-x    d̄ = ln n   d̄ = ½ ln n
+#     30,000   0.952     0 of 3      0 of 3
+#     100,000  0.491     0 of 3      0 of 3
+#     300,000  0.082     2 of 3      3 of 3
+#     360,000  0.016     2 of 3      3 of 3
+#     1,000,000 0.649    0 of 3      0 of 3
+#
+# n = 10⁶ is excluded for that reason and not for cost: it has two thirds of
+# a round in hand and carries nothing however sparse the graph. Sparsity
+# raises the rate where the ceiling is already tight — 3 of 3 at ½ ln n
+# against roughly 13 of 30 at Group A's 2 ln n — but cannot create carry on
+# its own. Any size with ceiling slack would contribute 0 to every carry
+# column, which is what Groups A–D already do.
 TEST_CASES = [
     # Group A — d̄ = 2 ln n
     ("logn_10k",    10_000,      92_103, []),
@@ -190,6 +216,12 @@ TEST_CASES = [
     ("1m",      1_000_000,   5_000_000, []),
     ("1m_ties",  1_000_000,   5_000_000, ["--weights", "uniform"]),
     ("1m_small", 1_000_000,   5_000_000, ["--weights", "small"]),
+    # Group E — Condition (H): d̄ = ln n and ½ ln n, each n's Group A m
+    # halved and quartered. Unforced, so mostly disconnected; MSF, not MST.
+    ("thresh_300k",     300_000,  1_891_730, []),
+    ("thresh_360k",     360_000,  2_302_894, []),
+    ("subthresh_300k",  300_000,    945_865, []),
+    ("subthresh_360k",  360_000,  1_151_447, []),
     # roadNet-CA: pre-converted from SNAP via convert_snap.py
     # n=1,965,206  m=2,766,607  (real-world sparse graph, m ≈ 1.4n)
     # Generate with:  python3 convert_snap.py roadNet-CA.txt --output data/test_roadnet_ca.txt
@@ -213,6 +245,15 @@ SPARSE_SERIES = ("logn_10k", "logn_30k", "logn_100k", "logn_300k", "logn_1m")
 # = 1/n, so they are generated unforced and are true uniform random graphs.
 # A disconnected draw is not a failure — every algorithm computes the MSF and
 # the weights still agree — it is merely unlikely.
+#
+# Group E is the case where a disconnected draw is the *expected* outcome:
+# at d̄ = ln n, P(connected) → e^(-1) ≈ 0.37. It is still generated unforced,
+# and that is deliberate. The spanning path would hand every super-step a
+# connected structure to contract, which is exactly the absence the group
+# exists to measure; forcing it would guarantee carry-over of 0 and leave
+# (H) as vacuous as it is everywhere else. Checked rather than assumed: over
+# 24 instances at n = 30k/100k/300k/360k and both Group E densities, bms and
+# kruskal agree on the total weight every time, so the MSF path is sound.
 FORCE_CONNECTED = frozenset({"1m", "1m_ties", "1m_small"})
 
 # Graph instance seeds, set from --seed / --n-seeds in main. SEEDS[0] is the
