@@ -74,6 +74,9 @@ SIZES = {
     "logn_1m":   (1_000_000, 13_815_510),
 }
 
+# How many instances to name when several tie for the largest c.
+NAME_LIMIT = 6
+
 # Largest component at or above this fraction of n counts as "contracted".
 # The remainder is always a handful of stragglers that no t will absorb.
 COMPLETE = 0.99
@@ -161,6 +164,7 @@ def probe_one(tag: str, n: int, m: int, seed: int, workdir: Path,
         mx = s["maxcomp_trace"]
         Mt = s["M_trace"]
         carry = s.get("carry_trace") or []
+        comps = s.get("carry_comps") or []
 
         row = {
             "tag": tag, "n": n, "m": m, "seed": seed,
@@ -170,6 +174,10 @@ def probe_one(tag: str, n: int, m: int, seed: int, workdir: Path,
             "maxcomp_after_1": mx[0] if mx else 0,
             "M_2": Mt[1] if len(Mt) > 1 else 0,
             "carry_1": carry[0] if carry else 0,
+            # Condition (H) bounds the carried edges m'_i against the active
+            # component count A_i, so the edge count alone cannot produce the
+            # ratio. bms_xi reports both; record both.
+            "carry_comps_1": comps[0] if comps else 0,
             "scan_per_edge": s.get("scan_per_edge", ""),
         }
         row["contracted"] = row["maxcomp_after_1"] >= COMPLETE * n
@@ -220,13 +228,14 @@ def report(rows: list[dict], out: Path, repeat: int) -> None:
         add(f"Super-step 1 left the giant component incomplete in "
             f"**{len(short)} of {len(sel)}** instances.\n")
         add("| seed | C after 1 | largest after 1 | % of n | M entering 2 | "
-            "carry | contracted | t needed |")
-        add("|---|---:|---:|---:|---:|---:|---|---:|")
+            "carry m'₁ | comps A₁ | contracted | t needed |")
+        add("|---|---:|---:|---:|---:|---:|---:|---|---:|")
         for r in sorted(sel, key=lambda r: r["seed"]):
             add(f"| {r['seed']} | {r['C_after_1']:,} | "
                 f"{r['maxcomp_after_1']:,} | "
                 f"{100 * r['maxcomp_after_1'] / r['n']:.2f}% | "
                 f"{r['M_2']:,} | {r['carry_1']} | "
+                f"{r['carry_comps_1'] or '—'} | "
                 f"{'yes' if r['contracted'] else '**no**'} | "
                 f"{r['t_fix'] or '—'} |")
 
@@ -261,8 +270,74 @@ def report(rows: list[dict], out: Path, repeat: int) -> None:
                 f"{100 * (b - a) / a:+.1f}% | {c:.1f} | {d:.1f} | "
                 f"{100 * (d - c) / c:+.1f}% |")
 
+    carry_report(rows, add)
+
     out.write_text("\n".join(lines) + "\n")
     log(f"Report written to {out}")
+
+
+def carry_report(rows: list[dict], add) -> None:
+    """Condition (H) across every instance in the run.
+
+    (H) asks for a constant c with m'_i <= c * A_i. Both quantities are per
+    instance, so the only honest summary is the distribution of the pair and
+    the largest ratio in it — an average over instances would not be a bound.
+    """
+    add("\n## Carry-over and Condition (H)\n")
+
+    carried = [r for r in rows if r["carry_1"]]
+    add(f"{len(carried)} of {len(rows)} instances carried an edge into "
+        f"super-step 2.\n")
+
+    if not carried:
+        add("No instance carried anything, so this run says nothing about c.")
+        return
+
+    pairs: dict[tuple[int, int], list[dict]] = {}
+    for r in carried:
+        pairs.setdefault((r["carry_1"], r["carry_comps_1"]), []).append(r)
+
+    add("| carried m'₁ | components A₁ | c = m'₁/A₁ | instances |")
+    add("|---:|---:|---:|---:|")
+    for (m1, a1), group in sorted(pairs.items()):
+        ratio = f"{m1 / a1:.3f}" if a1 else "—"
+        add(f"| {m1} | {a1 or '—'} | {ratio} | {len(group)} |")
+
+    ratios = [r["carry_1"] / r["carry_comps_1"] for r in carried
+              if r["carry_comps_1"]]
+    if not ratios:
+        add("\nNo instance reported a component count, so c is not "
+            "determined by this run.")
+        return
+
+    worst = max(ratios)
+    at_worst = sorted((r for r in carried
+                       if r["carry_comps_1"] and
+                       r["carry_1"] / r["carry_comps_1"] == worst),
+                      key=lambda r: (r["tag"], r["seed"]))
+    shown = [f"{r['tag']} seed {r['seed']}" for r in at_worst[:NAME_LIMIT]]
+    where = ", ".join(shown)
+    if len(at_worst) > NAME_LIMIT:
+        where += f" and {len(at_worst) - NAME_LIMIT} more"
+    add(f"\nLargest ratio observed: **c = {worst:.3f}**, "
+        f"at {len(at_worst)} instance{'' if len(at_worst) == 1 else 's'} "
+        f"— {where}.\n")
+
+    # Whether the caveat applies is a property of the sizes actually run, not
+    # of the sizes this script shipped with. d̄ = 2m/n against the ln n
+    # connectivity threshold.
+    sparsest = min((2 * r["m"] / r["n"]) / math.log(r["n"]) for r in rows)
+    add("This is the largest value seen in this run, not a proven bound.")
+    if sparsest > 1.5:
+        add(f"\nEvery size here runs at d̄ of at least {sparsest:.1f} ln n, "
+            "well above the connectivity threshold, where super-step 1 "
+            "usually contracts the giant component outright and carry stays "
+            "at zero. A group at or below d̄ = ln n should be expected to "
+            "move c, and nothing in this run bears on what it would move to.")
+    else:
+        add(f"\nThe sparsest size here runs at d̄ = {sparsest:.1f} ln n, at or "
+            "below the connectivity threshold, so this run does exercise the "
+            "regime (H) is about.")
 
 
 def main() -> None:
