@@ -12,9 +12,15 @@ src/parallel_boruvka
 src/prim
 src/gen
 
-# Generated graphs (~600 MB) and benchmark output
+# Generated graphs (~600 MB) and benchmark output. Archived job directories
+# under src/results/ are committed deliberately, with git add -f.
 src/data/
 src/results/
+
+# maxcomp_probe.py builds into its own directory so it cannot clobber the
+# binaries run_bench.py drops straight into src/.
+src/bin_probe/
+src/__pycache__/
 
 # Slurm job logs
 logs/
