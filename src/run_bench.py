@@ -54,9 +54,12 @@ Graph instances (--n-seeds K):
     i.e. variation across random graphs rather than across repeated runs.
 
 Trials formula:
-    trials = max(min_trials, min(max_trials, floor(T / (k · budget))))
-    where T = target_ms, k = number of algorithms, budget = slowest probe time.
-    Each algorithm gets an equal share of the total budget.
+    trials = max(min_trials, min(max_trials, floor((T/k − parse) / algo)))
+    where T = target_ms and k = number of algorithms, with `parse` and `algo`
+    both measured for the algorithm being sized. Each algorithm gets an equal
+    share T/k of the total budget and spends it on itself, so the trial count
+    is per (size, algorithm): a slow algorithm in the suite no longer costs
+    the fast ones their trials.
 
 Usage:
   python3 run_bench.py [--build] [--gen] [--target-sec N] [--sizes S] [options]
@@ -220,6 +223,12 @@ FORCE_CONNECTED = frozenset({"1m", "1m_ties", "1m_small"})
 SEEDS = [42]
 
 COMPILE_FLAGS = ["-O2", "-std=c++17"]
+
+# Defaults for --min-trials / --max-trials. MIN_TRIALS is also the fallback
+# when a (case, algorithm) never reached the probe, which only happens if its
+# data file went missing between the probe and the timing pass.
+MIN_TRIALS = 3
+MAX_TRIALS = 60
 
 # ── Utilities ─────────────────────────────────────────────────────────────────
 def log(msg, level="INFO"):
@@ -601,38 +610,68 @@ def probe_once(cases, bins):
 
 def calc_trials(probe, cases, bins, target_ms, min_t, max_t):
     """
-    trials = max(min_t, min(max_t, floor((T/k − parse) / algo)))
+    trials[tag, algo] = max(min_t, min(max_t, floor((T/k − parse) / algo)))
 
     T      = target_ms  (total budget for this size)
     k      = len(bins)  (number of algorithms)
-    parse  = fixed per-process overhead (spawn + read the graph + print),
-             paid once per (case, algorithm)
-    algo   = slowest per-repeat algorithm time for this size
+    parse  = per-process overhead for THIS algorithm (spawn + read the graph
+             + print + any per-repeat copy of the input), paid once per
+             (case, algorithm)
+    algo   = per-repeat algorithm time for THIS algorithm
 
     Because repeats happen inside one process, the graph is parsed once and
     each extra trial costs only `algo`. Before --repeat existed, every trial
     paid the full parse, which capped the 1m case at the 3-trial minimum.
+
+    One count per (case, algorithm), not one per case. Each algorithm gets
+    T/k, the same share as before, and spends it on itself. The previous
+    version sized a single count for the whole case by the slowest algorithm
+    and the largest overhead, so adding one slow algorithm to the suite cut
+    the trial count for every other algorithm at that size. That is how
+    logn_1m fell from 42-49 trials to 4 when prim joined, biasing bms by 42%
+    (issue #11).
+
+    Total time is bounded as before: k shares of T/k. The old scheme came in
+    under budget for every algorithm faster than the slowest, and that unspent
+    time is what now becomes trials.
     """
     trials = {}
     k = len(bins)
     for tag, *_ in cases:
         if not data_path(tag).exists():
             continue
-        entries = [probe[(tag, label)] for label, _, _ in bins
-                   if (tag, label) in probe]
-        if not entries:
-            continue
-        algo_budget  = max(e["algo"] for e in entries)
-        # Per-process overhead ≈ whole process minus the single algorithm run
-        # it contained (the probe uses repeat=1).
-        overhead_budget = max(e["wall"] - e["algo"] for e in entries)
-
         per_algo_budget = target_ms / k
-        usable = per_algo_budget - overhead_budget
-        t = max(min_t, min(max_t, int(usable // algo_budget) if algo_budget > 0 else max_t))
-        trials[tag] = t
-        log(f"  {tag:15s}  overhead≈{overhead_budget:.0f} ms  slowest algo={algo_budget:.2f} ms"
-            f"  per-algo budget={per_algo_budget:.0f} ms  → {t} trials")
+        floored = []
+        for label, _, _ in bins:
+            e = probe.get((tag, label))
+            if e is None:
+                continue
+            algo_ms = e["algo"]
+            # Per-process overhead ≈ whole process minus the single algorithm
+            # run it contained (the probe uses repeat=1). Per algorithm: the
+            # algorithms that copy their input pay more of it than the ones
+            # that do not, and charging all of them the largest understates
+            # what the cheap ones can afford.
+            overhead_ms = e["wall"] - algo_ms
+            usable = per_algo_budget - overhead_ms
+            raw = int(usable // algo_ms) if algo_ms > 0 else max_t
+            t = max(min_t, min(max_t, raw))
+            trials[(tag, label)] = t
+            if raw < min_t:
+                floored.append((label, raw))
+            log(f"  {tag:15s}  {label:10s}  overhead≈{overhead_ms:.0f} ms"
+                f"  algo={algo_ms:.2f} ms  budget={per_algo_budget:.0f} ms"
+                f"  → {t} trials")
+        if floored:
+            # The floor binding is not a tidy clamp: it means the budget never
+            # reached min_t trials, so the run is quietly spending more than
+            # --target-sec and the counts below are not what was asked for.
+            # Silence here is how 3- and 4-trial runs came to look healthy.
+            detail = ", ".join(f"{lbl} (budget allows {raw})"
+                               for lbl, raw in floored)
+            log(f"  {tag}: --min-trials floor of {min_t} is what set the "
+                f"count for {detail}; raise --target-sec or drop algorithms "
+                f"to measure this size within budget", "WARN")
     return trials
 
 
@@ -654,10 +693,14 @@ def run_timing(cases, bins, trials):
         if not data_path(tag).exists():
             continue
         done += 1
-        t = trials.get(tag, 3)
-        log(f"[{done}/{total}] {tag}  n={n:,} m={m:,}  trials={t}"
+        case_t = [trials.get((tag, label), MIN_TRIALS)
+                  for label, _, _ in bins]
+        span = (f"{min(case_t)}" if min(case_t) == max(case_t)
+                else f"{min(case_t)}–{max(case_t)}")
+        log(f"[{done}/{total}] {tag}  n={n:,} m={m:,}  trials={span}"
             f"  instances={len(SEEDS)}")
         for label, cmd, env in bins:
+            t = trials.get((tag, label), MIN_TRIALS)
             rec = {"algo": [], "wall": [], "seed_means": [],
                    "overhead_ms": 0.0, "wall_total": 0.0}
             for seed, p in instances(tag):
@@ -690,7 +733,8 @@ def run_timing(cases, bins, trials):
             th  = t_hat(mu, n, m, label)
             log(f"    {label:10s}  {mu:8.2f} ms  σ={sig:5.2f}{inst}  t̂={th:9.1f} ops/ms"
                 f"  [min={min(times):.2f} max={max(times):.2f}]"
-                f"  (overhead {rec['overhead_ms']:.0f} ms, once per instance)")
+                f"  ({t} trials, overhead {rec['overhead_ms']:.0f} ms, "
+                f"once per instance)")
     return results
 
 
@@ -824,12 +868,12 @@ def write_outputs(cases, bins, timing_results, trials, xi_rows, out_dir):
             bms_t = primary_times(timing_results.get((tag, "bms"),     {}))
             bor_mu = statistics.mean(bor_t) if bor_t else None
             bms_mu = statistics.mean(bms_t) if bms_t else None
-            t_val  = trials.get(tag, "?")
             for label, _, _ in bins:
                 rec   = timing_results.get((tag, label), {})
                 times = primary_times(rec)
                 if not times:
                     continue
+                t_val = trials.get((tag, label), "?")
                 mu  = statistics.mean(times)
                 sig = statistics.stdev(times) if len(times) > 1 else 0.0
                 th  = f"{t_hat(mu, n, m, label):.2f}"
@@ -936,12 +980,18 @@ def write_outputs(cases, bins, timing_results, trials, xi_rows, out_dir):
     A("T     = total target time (ms) for this size")
     A("k     = number of algorithms compared")
     A("parse = fixed cost of reading the graph, paid ONCE per (size, algorithm)")
-    A("algo  = slowest per-repeat MST construction time (ms) for this size")
+    A("algo  = per-repeat MST construction time (ms) for THIS algorithm")
     A("")
     A("Trials are in-process repeats (--repeat), so the graph is parsed once")
     A("and each extra trial costs only `algo`. The first repeat is discarded")
     A("as a warm-up.")
-    A("Defaults: min_trials = 3, max_trials = 60")
+    A("")
+    A("Both `parse` and `algo` are measured for the algorithm being sized, so")
+    A("the count is per (size, algorithm) and the trials column varies down")
+    A("each size block. Until issue #11 one count was shared by the whole")
+    A("size, taken from the slowest algorithm and the largest overhead, so")
+    A("adding a slow algorithm to the suite cut everyone else's trials.")
+    A(f"Defaults: min_trials = {MIN_TRIALS}, max_trials = {MAX_TRIALS}")
     A("```\n")
 
     A("## ξ Results (Shrinkage Factor)\n")
@@ -1000,12 +1050,12 @@ def write_outputs(cases, bins, timing_results, trials, xi_rows, out_dir):
         bms_t = primary_times(timing_results.get((tag, "bms"),     {}))
         bor_mu = statistics.mean(bor_t) if bor_t else None
         bms_mu = statistics.mean(bms_t) if bms_t else None
-        t_val  = trials.get(tag, "?")
         for label, _, _ in bins:
             rec   = timing_results.get((tag, label), {})
             times = primary_times(rec)
             if not times:
                 continue
+            t_val = trials.get((tag, label), "?")
             mu  = statistics.mean(times)
             sig = statistics.stdev(times) if len(times) > 1 else 0.0
             th  = f"{t_hat(mu, n, m, label):.0f}"
@@ -1061,10 +1111,12 @@ def parse_args():
                    help="Generate test data before running")
     p.add_argument("--target-sec",   type=float, default=60.0,
                    help="Total timing budget per size in seconds (default 60)")
-    p.add_argument("--min-trials",   type=int,   default=3,
-                   help="Minimum timed trials per algorithm (default 3)")
-    p.add_argument("--max-trials",   type=int,   default=60,
-                   help="Maximum timed trials per algorithm (default 60)")
+    p.add_argument("--min-trials",   type=int,   default=MIN_TRIALS,
+                   help=f"Minimum timed trials per algorithm "
+                        f"(default {MIN_TRIALS})")
+    p.add_argument("--max-trials",   type=int,   default=MAX_TRIALS,
+                   help=f"Maximum timed trials per algorithm "
+                        f"(default {MAX_TRIALS})")
     p.add_argument("--par-threads",  type=str,   default="2,4",
                    help="Comma-separated thread counts for parallel_boruvka (default 2,4)")
     p.add_argument("--output-dir",   type=str,   default="results",
