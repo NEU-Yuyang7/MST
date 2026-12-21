@@ -1,0 +1,105 @@
+=== Job 12769913 on c3156 ===
+Started: Mon Dec 21 01:29:40 PM EST 2026
+--- Toolchain ---
+g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-11)
+Python 3.9.25
+Toolchain OK
+--- Working in /home/rhillyard/projects/boruvka/src ---
+vast1-mghpcc-eth.neu.edu:/discovery/home  255T  156T  100T  62% /home
+--- Extra arguments: --sizes logn_1m,logn_1m_ties,logn_1m_small --target-sec 600 --no-par --n-seeds 3 ---
+[13:29:43] INFO   ================================================================
+[13:29:43] INFO   MST Benchmark  ─  ξ (shrinkage)  +  t̂ (normalised throughput)
+[13:29:43] INFO     Sizes   : ['logn_1m', 'logn_1m_ties', 'logn_1m_small']
+[13:29:43] INFO     Algos   : ['boruvka', 'kruskal', 'filter_kruskal', 'prim', 'bms']
+[13:29:43] INFO     Seeds   : [42, 43, 44]
+[13:29:43] INFO     Target  : 600.0s / size  trials=[3, 60]
+[13:29:43] INFO   ================================================================
+[13:29:43] INFO   Compiling binaries …
+[13:29:43] INFO     boruvka
+[13:29:45] INFO     parallel_boruvka
+[13:29:46] INFO     bms
+[13:29:48] INFO     kruskal
+[13:29:50] INFO     filter_kruskal
+[13:29:52] INFO     prim
+[13:29:53] INFO     bms_xi
+[13:29:56] INFO     boruvka_xi
+[13:29:57] INFO     gen
+[13:29:59] INFO   Build complete.
+[13:29:59] INFO     test_logn_1m.txt already exists, skipping
+[13:29:59] INFO     test_logn_1m_s43.txt already exists, skipping
+[13:29:59] INFO     test_logn_1m_s44.txt already exists, skipping
+[13:29:59] INFO     test_logn_1m_ties.txt already exists, skipping
+[13:29:59] INFO     test_logn_1m_ties_s43.txt already exists, skipping
+[13:29:59] INFO     test_logn_1m_ties_s44.txt already exists, skipping
+[13:29:59] INFO     test_logn_1m_small.txt already exists, skipping
+[13:29:59] INFO     test_logn_1m_small_s43.txt already exists, skipping
+[13:29:59] INFO     test_logn_1m_small_s44.txt already exists, skipping
+[13:29:59] INFO   Data generation complete.
+[13:29:59] INFO   Correctness check …
+[13:30:29] INFO     OK   logn_1m s42      weight = 43466741955864
+[13:30:59] INFO     OK   logn_1m s43      weight = 43456350560930
+[13:31:30] INFO     OK   logn_1m s44      weight = 43455548383911
+[13:32:02] INFO     OK   logn_1m_ties s42  weight = 999999
+[13:32:35] INFO     OK   logn_1m_ties s43  weight = 999999
+[13:33:08] INFO     OK   logn_1m_ties s44  weight = 999999
+[13:33:37] INFO     OK   logn_1m_small s42  weight = 4858506
+[13:34:07] INFO     OK   logn_1m_small s43  weight = 4859835
+[13:34:37] INFO     OK   logn_1m_small s44  weight = 4859787
+[13:34:37] INFO   All algorithms agree.
+[13:34:37] INFO   Collecting ξ (shrinkage factor per step) …
+[13:34:37] INFO     logn_1m  (n=1,000,000, instances=3)
+[13:36:15] INFO       bms       ξ_full=10109.10  min ξ_full=9708.74  ξ_theory=256.0  steps=2 (P=3)  t=8
+[13:36:15] INFO       boruvka   ξ_full=5.74  min ξ_full=2.00  ξ_theory=2.0  rounds=8–9
+[13:36:15] INFO     logn_1m_ties  (n=1,000,000, instances=3)
+[13:37:40] INFO       bms       ξ_full=446.38  min ξ_full=194.40  ξ_theory=256.0  steps=3 (P=3)  t=8
+[13:37:40] INFO       boruvka   ξ_full=6.07  min ξ_full=4.00  ξ_theory=2.0  rounds=8
+[13:37:40] INFO     logn_1m_small  (n=1,000,000, instances=3)
+[13:39:09] INFO       bms       ξ_full=9638.36  min ξ_full=8547.01  ξ_theory=256.0  steps=2 (P=3)  t=8
+[13:39:09] INFO       boruvka   ξ_full=5.80  min ξ_full=2.00  ξ_theory=2.0  rounds=8–9
+[13:39:09] INFO   Probe runs (warm-up + one timed run each) …
+[13:39:21] INFO     logn_1m          boruvka     wall=6004 ms  algo=2567.79 ms
+[13:39:31] INFO     logn_1m          kruskal     wall=5010 ms  algo=1543.49 ms
+[13:39:39] INFO     logn_1m          filter_kruskal  wall=4100 ms  algo=664.56 ms
+[13:39:59] INFO     logn_1m          prim        wall=9697 ms  algo=6335.87 ms
+[13:40:09] INFO     logn_1m          bms         wall=5231 ms  algo=1679.75 ms
+[13:40:20] INFO     logn_1m_ties     boruvka     wall=5650 ms  algo=2763.44 ms
+[13:40:33] INFO     logn_1m_ties     kruskal     wall=6375 ms  algo=3472.60 ms
+[13:40:47] INFO     logn_1m_ties     filter_kruskal  wall=6610 ms  algo=3694.05 ms
+[13:41:05] INFO     logn_1m_ties     prim        wall=9141 ms  algo=6300.74 ms
+[13:41:14] INFO     logn_1m_ties     bms         wall=4489 ms  algo=1560.23 ms
+[13:41:25] INFO     logn_1m_small    boruvka     wall=5497 ms  algo=2548.78 ms
+[13:41:37] INFO     logn_1m_small    kruskal     wall=5860 ms  algo=2867.00 ms
+[13:41:44] INFO     logn_1m_small    filter_kruskal  wall=3753 ms  algo=768.41 ms
+[13:42:04] INFO     logn_1m_small    prim        wall=9645 ms  algo=6742.55 ms
+[13:42:13] INFO     logn_1m_small    bms         wall=4641 ms  algo=1650.76 ms
+[13:42:13] INFO     logn_1m          overhead≈3551 ms  slowest algo=6335.87 ms  per-algo budget=120000 ms  → 18 trials
+[13:42:13] INFO     logn_1m_ties     overhead≈2929 ms  slowest algo=6300.74 ms  per-algo budget=120000 ms  → 18 trials
+[13:42:13] INFO     logn_1m_small    overhead≈2993 ms  slowest algo=6742.55 ms  per-algo budget=120000 ms  → 17 trials
+[13:42:13] INFO   
+[13:42:13] INFO   Main timing …
+[13:42:13] INFO   
+[13:42:13] INFO   [1/3] logn_1m  n=1,000,000 m=13,815,510  trials=18  instances=3
+[13:44:54] INFO       boruvka      2639.13 ms  σ=99.98  σ_inst=121.24  t̂= 104339.1 ops/ms  [min=2543.70 max=2783.64]  (overhead 3458 ms, once per instance)
+[13:46:37] INFO       kruskal      1549.69 ms  σ= 5.87  σ_inst= 7.08  t̂= 177689.8 ops/ms  [min=1541.51 max=1559.53]  (overhead 4798 ms, once per instance)
+[13:47:31] INFO       filter_kruskal    711.66 ms  σ=30.76  σ_inst=37.32  t̂= 386931.9 ops/ms  [min=667.53 max=737.45]  (overhead 4711 ms, once per instance)
+[13:53:45] INFO       prim         6376.38 ms  σ=74.55  σ_inst=90.34  t̂=  43185.1 ops/ms  [min=6309.70 max=6491.82]  (overhead 3411 ms, once per instance)
+[13:55:36] INFO       bms          1698.41 ms  σ=29.42  σ_inst=35.56  t̂=  59797.8 ops/ms  [min=1664.79 max=1743.53]  (overhead 4772 ms, once per instance)
+[13:55:36] INFO   [2/3] logn_1m_ties  n=1,000,000 m=13,815,510  trials=18  instances=3
+[13:58:27] INFO       boruvka      2828.54 ms  σ=171.74  σ_inst=207.77  t̂=  97352.3 ops/ms  [min=2647.82 max=3069.33]  (overhead 2896 ms, once per instance)
+[14:01:55] INFO       kruskal      3434.47 ms  σ=28.33  σ_inst=34.38  t̂=  80176.8 ops/ms  [min=3405.01 max=3472.85]  (overhead 4245 ms, once per instance)
+[14:05:39] INFO       filter_kruskal   3709.58 ms  σ=24.77  σ_inst=30.05  t̂=  74230.7 ops/ms  [min=3685.57 max=3744.29]  (overhead 4209 ms, once per instance)
+[14:11:48] INFO       prim         6312.44 ms  σ=48.82  σ_inst=58.87  t̂=  43622.6 ops/ms  [min=6239.56 max=6368.44]  (overhead 2866 ms, once per instance)
+[14:13:29] INFO       bms          1554.20 ms  σ=22.03  σ_inst=26.49  t̂=  65346.2 ops/ms  [min=1521.94 max=1579.70]  (overhead 4252 ms, once per instance)
+[14:13:29] INFO   [3/3] logn_1m_small  n=1,000,000 m=13,815,510  trials=17  instances=3
+[14:15:54] INFO       boruvka      2523.35 ms  σ=60.80  σ_inst=73.16  t̂= 109126.8 ops/ms  [min=2453.69 max=2613.29]  (overhead 2957 ms, once per instance)
+[14:18:42] INFO       kruskal      2871.96 ms  σ= 2.68  σ_inst= 3.21  t̂=  95880.5 ops/ms  [min=2867.93 max=2876.26]  (overhead 4287 ms, once per instance)
+[14:19:37] INFO       filter_kruskal    769.51 ms  σ= 5.89  σ_inst= 6.81  t̂= 357846.2 ops/ms  [min=762.55 max=781.38]  (overhead 4248 ms, once per instance)
+[14:25:54] INFO       prim         6823.71 ms  σ=57.45  σ_inst=69.52  t̂=  40354.1 ops/ms  [min=6745.42 max=6900.37]  (overhead 2957 ms, once per instance)
+[14:27:31] INFO       bms          1566.13 ms  σ=53.11  σ_inst=64.27  t̂=  64848.6 ops/ms  [min=1508.51 max=1638.05]  (overhead 4231 ms, once per instance)
+[14:27:31] INFO   Timing CSV    → results/job-12769913/bench_timing.csv
+[14:27:31] INFO   Xi CSV        → results/job-12769913/bench_xi.csv
+[14:27:31] INFO   Report        → results/job-12769913/bench_report.md
+[14:27:31] INFO   
+All done.
+Finished: Mon Dec 21 02:27:31 PM EST 2026
+Results in: /home/rhillyard/projects/boruvka/src/results/job-12769913
